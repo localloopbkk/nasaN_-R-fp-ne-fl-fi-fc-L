@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Connect • LocalLoopBKK</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root{ --edge:16px; --glass: rgba(255,255,255,.10); --stroke: rgba(255,255,255,.18); }
+    html,body{margin:0;height:100%;font-family:'Work Sans',sans-serif;background:#000;color:#fff}
+    body{
+      background:
+        radial-gradient(1200px 600px at 70% 10%, rgba(255,255,255,.12), transparent 60%),
+        linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.7)),
+        url('images/nasa-bg.jpg') center/cover no-repeat fixed;
+    }
+    header{position:sticky;top:0;z-index:10;backdrop-filter:blur(8px) saturate(1.1);
+      background:rgba(0,0,0,.55);border-bottom:1px solid rgba(255,255,255,.08);padding:14px 18px}
+    header h1{margin:0;font-size:18px;letter-spacing:.8px}
+    main{max-width:1100px;margin:28px auto;padding:0 18px;display:grid;gap:18px;grid-template-columns: 1.2fr .8fr}
+    @media (max-width: 980px){ main{grid-template-columns:1fr} }
+
+    .card{background:var(--glass);border:1px solid var(--stroke);border-radius:14px;padding:16px 16px 12px;backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .card h2{margin:0 0 10px 0;font-size:16px;letter-spacing:.5px}
+    .muted{opacity:.85;font-size:14px}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{display:inline-flex;align-items:center;gap:8px;border-radius:999px;border:1px solid #fff;padding:8px 12px;
+      font-weight:700;text-decoration:none;color:#111;background:#fff;transition:.15s}
+    .btn:hover{transform:translateY(-1px)}
+    .btn.ghost{background:transparent;color:#fff;border-color:var(--stroke)}
+    .grid{display:grid;gap:10px}
+    .grid.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    @media (max-width: 700px){ .grid.g2,.grid.g3{grid-template-columns:repeat(2,1fr)}}
+    .thumb{position:relative;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.04)}
+    .thumb img{width:100%;height:140px;object-fit:cover;display:block}
+    .thumb .cap{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);
+      padding:4px 8px;border-radius:999px;font-size:12px}
+    .kv{display:grid;grid-template-columns:130px 1fr;gap:6px 10px;font-size:14px}
+    input, textarea{width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);
+      color:#fff;padding:10px;font-size:14px;outline:none}
+    form .row{justify-content:flex-end}
+    small a{color:#fff}
+    footer{max-width:1100px;margin:20px auto 40px;padding:0 18px;opacity:.8;font-size:13px}
+    code{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;font-size:12px}
+  </style>
+</head>
+<body>
+  <header><h1>CONNECT</h1></header>
+
+  <main>
+    <!-- Left column -->
+    <section class="grid">
+      <div class="card">
+        <h2>Join & Follow</h2>
+        <p class="muted">Be part of the Habitat Layout Creator. Join our chat, drop feedback, or submit your scene.</p>
+        <div class="row" style="margin-top:8px">
+          <!-- เปลี่ยนลิงก์ให้เป็นของทีม -->
+          <a class="btn" href="https://discord.gg/" target="_blank" rel="noopener">Discord</a>
+          <a class="btn ghost" href="https://forms.gle/" target="_blank" rel="noopener">Google Form</a>
+          <a class="btn ghost" href="mailto:team@localloopbkk.space?subject=Space%20Apps%20Inquiry">Email us</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Snapshot Gallery</h2>
+        <p class="muted">Images you captured with <b>📷 Snapshot</b> or <b>✔ Submit</b> are stored on this device. Reload to refresh.</p>
+        <div id="galWrap" class="grid g3" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:12px">
+          <button id="btnExport" class="btn ghost">Export JSON</button>
+          <button id="btnClear"  class="btn ghost">Clear (this device)</button>
+        </div>
+        <small class="muted">Local keys: <code>ll_snapshots</code>, <code>ll_submits</code></small>
+      </div>
+
+      <div class="card">
+        <h2>Team</h2>
+        <div class="kv">
+          <div>Curator</div><div>Prapawit “Pam/Champ” Intun</div>
+          <div>Focus</div><div>EEG, GSR → Emotion-responsive space; participatory 3D web</div>
+          <div>Location</div><div>Cambridge–Boston, MA</div>
+          <div>Contact</div><div><a href="mailto:team@localloopbkk.space">team@localloopbkk.space</a></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right column -->
+    <aside class="grid">
+      <div class="card">
+        <h2>Quick Submit (no login)</h2>
+        <form id="msgForm">
+          <label class="muted">Your name</label>
+          <input name="name" placeholder="e.g., Aom, Bas, …" required>
+          <label class="muted">Message</label>
+          <textarea name="msg" rows="4" placeholder="Feedback / idea / bug report" required></textarea>
+          <div class="row" style="margin-top:10px">
+            <!-- ถ้าใช้ Formspree ให้แทนที่ onclick ด้วย action method="POST" -->
+            <button type="submit" class="btn">Send</button>
+          </div>
+          <small class="muted">This demo stores messages in <code>localStorage</code> only. Replace with Google Form/Formspree in production.</small>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Sources & AI Use</h2>
+        <p class="muted">
+          Baseline life-support numbers reference NASA BVAD / ECLSS summaries (e.g., O₂ ≈ 0.84 kg·person⁻¹·day⁻¹; food ≈ 0.62 kg).
+          Planetary radii follow NASA factsheets (Earth, Mars, Moon, Europa, Titan). Code and copy partially AI-assisted; images are either generated
+          or sourced; AI usage is disclosed here per Space Apps guidance.
+        </p>
+        <ul class="muted">
+          <li><a href="https://www.nasa.gov" target="_blank" rel="noopener">NASA</a> • <a href="https://planetarynames.wr.usgs.gov/" target="_blank" rel="noopener">USGS Astrogeology</a></li>
+          <li><a href="https://www.nasa.gov/directorates/spacetech/centennial_challenges/food-production/bvad/" target="_blank" rel="noopener">Baseline Values & Assumptions (BVAD)</a></li>
+          <li><a href="https://science.nasa.gov/solar-system/" target="_blank" rel="noopener">Solar System facts</a></li>
+        </ul>
+        <small class="muted">Note: Replace the links above with your exact sources/datasets used.</small>
+      </div>
+    </aside>
+  </main>
+
+  <footer>
+    <div class="muted">© 2025 LocalLoopBKK • NASA Space Apps (Cambridge). This is a prototype demo; no personal data leaves your device without your action.</div>
+  </footer>
+
+  <script>
+    // ---- Gallery from localStorage ----
+    const K = { snap:'ll_snapshots', submit:'ll_submits' };
+    const galWrap = document.getElementById('galWrap');
+
+    function parse(key){ try{ return JSON.parse(localStorage.getItem(key) || '[]'); }catch(e){ return []; } }
+    function renderGal(){
+      galWrap.innerHTML = '';
+      const items = [...parse(K.submit), ...parse(K.snap)]; // submit first
+      if(!items.length){ galWrap.innerHTML = '<div class="muted">No images yet. Go take a snapshot on the MARS page ✨</div>'; return; }
+      for(const it of items){
+        const d = document.createElement('div'); d.className='thumb';
+        const img = new Image(); img.src = it.dataUrl; img.loading='lazy';
+        const meta = it.meta || {};
+        const cap = document.createElement('div'); cap.className='cap';
+        cap.textContent = [meta.body||'—', meta.camYaw!=null? `yaw ${meta.camYaw}°`: null].filter(Boolean).join(' • ');
+        d.appendChild(img); d.appendChild(cap); galWrap.appendChild(d);
+      }
+    }
+    renderGal();
+
+    // ---- Export / Clear ----
+    document.getElementById('btnExport').addEventListener('click', ()=>{
+      const payload = {
+        submitted: parse(K.submit),
+        snapshots: parse(K.snap),
+        exportedAt: new Date().toISOString()
+      };
+      const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='gallery-export.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById('btnClear').addEventListener('click', ()=>{
+      if(!confirm('Clear local gallery on this device?')) return;
+      localStorage.removeItem(K.snap);
+      localStorage.removeItem(K.submit);
+      renderGal();
+    });
+
+    // ---- Quick Submit demo (local only) ----
+    document.getElementById('msgForm').addEventListener('submit', (e)=>{
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const arr = JSON.parse(localStorage.getItem('ll_messages') || '[]');
+      arr.unshift({ ...data, ts: Date.now() });
+      localStorage.setItem('ll_messages', JSON.stringify(arr));
+      e.target.reset();
+      alert('Thanks! Message saved locally. Swap this with your Google Form or Formspree endpoint.');
+    });
+  </script>
+</body>
+</html>

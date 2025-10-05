@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Localloopbkk</title>
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=LINE+Seed+Sans+Thai:wght@300;400;500;700&display=swap");
+    html,body{margin:0;height:100%;background:#000;font-family:'LINE Seed Sans Thai',sans-serif;}
+    #container{width:100vw;height:100vh}
+
+    /* ===== Global UI ===== */
+    .sidebar{
+      position:fixed; top:0; bottom:0; width:280px; padding:24px 20px;
+      display:flex; flex-direction:column; gap:14px; overflow:auto; z-index:9500;
+      color:#fff; background:rgba(0,0,0,.75); backdrop-filter: blur(4px);
+    }
+    #leftbar{left:0;}
+    #rightbar{right:0; width:260px}
+
+    .brand {
+      position:fixed; top:16px; right:280px; z-index:9999; pointer-events:none;
+      width:200px; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4));
+    }
+
+    body::before{
+      content:""; position:fixed; inset:0;
+      background:url("images/bg_flower.jpg") center/cover no-repeat;
+      z-index:-1; opacity:.25; pointer-events:none;
+    }
+
+    /* ===== Left menu (grouped) ===== */
+    .group{display:flex;flex-direction:column;gap:6px}
+    .group-title{
+      font-weight:700; letter-spacing:.6px; font-size:13px; color:#cfcfcf; margin-top:8px;
+    }
+    .item{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:8px 10px; border-radius:8px; font-size:14px; cursor:pointer;
+      background:rgba(255,255,255,.06); color:#f1f1f1; border:1px solid rgba(255,255,255,.08);
+      transition:.15s ease;
+    }
+    .item:hover{background:rgba(255,255,255,.12)}
+    .item.active{background:#2b7a78;border-color:#2b7a78}
+    .item .count{opacity:.85; font-variant-numeric:tabular-nums}
+    .sep{height:10px}
+
+    /* ===== Right controls ===== */
+    .panel{display:flex;flex-direction:column;gap:10px}
+    .ctrl{
+      padding:10px 12px; border:none; border-radius:10px; color:#fff; font-size:14px; cursor:pointer;
+      background:#5a67d8; text-align:left; box-shadow:0 2px 0 rgba(0,0,0,.15);
+    }
+    .ctrl.secondary{background:#2f855a}
+    .ctrl.warn{background:#d69e2e}
+    .ctrl:active{transform:translateY(1px)}
+
+    .status{
+      margin-top:8px; padding:10px 12px; border-radius:10px; background:rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.08); color:#e8e8e8; font-size:13px; line-height:1.5;
+    }
+
+    canvas{display:block}
+    .pad-left  {padding-left:300px}
+    .pad-right {padding-right:280px}
+    input[type="range"]{width:100%}
+  </style>
+</head>
+<body>
+  <img class="brand" id="mainLogo" src="images/logo.png" alt="LocalLoop BKK">
+
+  <!-- LEFT SIDEBAR (Grouped menu) -->
+  <aside id="leftbar" class="sidebar">
+    <div class="group" id="menu"></div>
+  </aside>
+
+  <!-- RIGHT SIDEBAR (Controls) -->
+  <aside id="rightbar" class="sidebar">
+    <div class="panel">
+      <button class="ctrl warn"      id="btn_snap">📷 Snapshot</button>
+      <button class="ctrl"           id="btn_submit">✔ Submit</button>
+      <button class="ctrl secondary" id="btn_undo">⟲ Undo</button>
+    </div>
+
+    <!-- Rotate selected (hold) — Y axis -->
+    <div class="panel" style="margin-top:8px">
+      <button class="ctrl" id="btn_rot_holdL">⟲ Rotate Left (hold)</button>
+      <button class="ctrl" id="btn_rot_holdR">⟳ Rotate Right (hold)</button>
+      <input id="rotSlider" type="range" min="0" max="360" value="0" step="1" />
+      <div class="status" style="margin-top:6px">
+        <b>Angle (Yaw/Y):</b> <span id="rotDeg">0°</span><br/>
+        ใช้ปุ่ม ← / → เพื่อหมุนค้างได้เช่นกัน
+      </div>
+    </div>
+
+    <!-- Grid controls (cell size) -->
+    <div class="panel" style="margin-top:8px">
+      <button class="ctrl"           id="btn_grid_minus">➖ Grid −</button>
+      <button class="ctrl"           id="btn_grid_plus">➕ Grid +</button>
+      <button class="ctrl secondary" id="btn_grid_random">🎲 Random Grid: OFF</button>
+    </div>
+
+    <div class="status" id="statusBox">
+      <div><b>Selected:</b> <span id="selName">—</span></div>
+      <div><b>Total placed:</b> <span id="totalPlaced">0</span></div>
+      <div><b>Grid size:</b> <span id="gridSizeLabel">100</span></div>
+      <div style="margin-top:6px;opacity:.8">
+        ดับเบิลคลิกเพื่อวาง • คลิกเดียวเพื่อเลือก • ซ้าย/ขวา = หมุนค้าง • สไลเดอร์กำหนดองศา
+      </div>
+    </div>
+  </aside>
+
+  <!-- 3D container -->
+  <div id="container" class="pad-left pad-right"></div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.119.1/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.119.1/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'https://unpkg.com/three@0.119.1/examples/jsm/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'https://unpkg.com/three@0.119.1/examples/jsm/loaders/DRACOLoader.js';
+
+    /* ---------- THREE: scene ---------- */
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 1, 10000);
+    camera.position.set(1000,1000,1000); camera.up.set(0,0,1);
+
+    const renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.setPixelRatio(devicePixelRatio);
+    document.getElementById('container').appendChild(renderer.domElement);
+    scene.background = new THREE.Color(0x000000);
+
+    /* ===== Resizable grid & ground ===== */
+    let gridSize = 20;     // จำนวนช่องต่อแกน
+    let boxSize  = 100;    // ขนาดช่อง (snap)
+    let half     = boxSize/2;
+
+    let grid = new THREE.GridHelper(gridSize*boxSize, gridSize, 0x333333, 0x333333);
+    grid.rotation.x = Math.PI/2;
+    scene.add(grid);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneBufferGeometry(gridSize*boxSize, gridSize*boxSize),
+      new THREE.MeshBasicMaterial({visible:false})
+    );
+    scene.add(ground);
+
+    function rebuildGrid(){
+      scene.remove(grid); ground.geometry.dispose();
+      grid = new THREE.GridHelper(gridSize*boxSize, gridSize, 0x333333, 0x333333);
+      grid.rotation.x = Math.PI/2; scene.add(grid);
+      ground.geometry = new THREE.PlaneBufferGeometry(gridSize*boxSize, gridSize*boxSize);
+      half = boxSize/2;
+      document.getElementById('gridSizeLabel').textContent = boxSize.toString();
+    }
+
+    scene.add(new THREE.HemisphereLight(0xffffff,0x888888,1));
+    new OrbitControls(camera, renderer.domElement);
+
+    /* ---------- SITE model (optional) ---------- */
+    const dracoSite = new DRACOLoader();
+    dracoSite.setDecoderPath('https://unpkg.com/three@0.119.1/examples/js/libs/draco/gltf/');
+    const siteLoader = new GLTFLoader(); siteLoader.setDRACOLoader(dracoSite);
+    siteLoader.load('MODEL/SITE.glb', gltf=>{
+      const model=gltf.scene; scene.add(model);
+      model.rotation.x=Math.PI/2;
+      const box=new THREE.Box3().setFromObject(model), size=new THREE.Vector3(), center=new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      const gridWidth=gridSize*boxSize; const scale=gridWidth/Math.max(size.x,size.y);
+      model.scale.setScalar(scale);
+      model.position.set(-center.x*scale, -center.y*scale, 0);
+      const newBox=new THREE.Box3().setFromObject(model);
+      model.position.z -= newBox.min.z; model.position.z -= 500;
+      model.traverse(n=>{ if(n.isMesh){ n.castShadow=n.receiveShadow=true; }});
+    }, undefined, ()=>{/* ถ้าโหลดไม่ได้ก็ข้าม */});
+
+    /* ---------- Groups & models ---------- */
+    const GROUPS = {
+      'PUBLIC SPACE': ['Playground','Seat','Multipurpose','Fountain','Pond','Path_Wood','Path_concrete'],
+      'PLANTS': ['Tree01','Tree02','Shrub','Flower','Flower_Rose'],
+      'MANAGEMENT': ['Lighting','Fence']
+    };
+
+    const SCALE = {
+      Tree01:1, Tree02:100, Shrub:30, Flower:20, Flower_Rose:50,
+      Fountain:100, Pond:100, Path_Wood:200, Path_concrete:50,
+      Playground:2, Seat:200, Multipurpose:400, Lighting:100, Fence:100
+    };
+
+    const loader=new GLTFLoader();
+    const templates={}, counts={}, buttons={}, modelNames=[...new Set(Object.values(GROUPS).flat())];
+    modelNames.forEach(n=>counts[n]=0);
+
+    const load = (name, file) => loader.load(file, g=>{
+      g.scene.rotation.x=Math.PI/2; templates[name]=g.scene;
+      g.scene.traverse(n=>{ if(n.isMesh){ n.castShadow=n.receiveShadow=true; } });
+    });
+    load('Tree01','MODEL/Tree01.glb');
+    load('Tree02','MODEL/Tree02.glb');
+    load('Shrub','MODEL/Shrub.glb');
+    load('Flower','MODEL/Flower.glb');
+    load('Flower_Rose','MODEL/Flower_Rose.glb');
+    load('Fountain','MODEL/Fountain.glb');
+    load('Pond','MODEL/Pond.glb');
+    load('Path_Wood','MODEL/Path_Wood.glb');
+    load('Path_concrete','MODEL/Path_concrete.glb');
+    load('Playground','MODEL/Playground.glb');
+    load('Seat','MODEL/Seat.glb');
+    load('Multipurpose','MODEL/Multipurpose.glb');
+    load('Lighting','MODEL/Lighting.glb');
+    load('Fence','MODEL/Fence.glb');
+
+    /* ---------- Build left menu ---------- */
+    const menu = document.getElementById('menu');
+    let activeKey = null;
+
+    const makeItem = (key) => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `<span>${key.replaceAll('_',' ')}</span><span class="count" id="count_${key}">(0)</span>`;
+      el.addEventListener('click', ()=>{
+        if(!templates[key]){ alert(key+' not loaded yet'); return; }
+        activeKey = key;
+        document.getElementById('selName').textContent = key;
+        Object.values(buttons).forEach(b=>b.classList.remove('active'));
+        el.classList.add('active');
+      });
+      buttons[key]=el;
+      return el;
+    };
+
+    Object.entries(GROUPS).forEach(([title, items], idx)=>{
+      const wrap = document.createElement('div'); wrap.className='group';
+      const h = document.createElement('div'); h.className='group-title'; h.textContent=title;
+      wrap.appendChild(h);
+      items.forEach(k=>wrap.appendChild(makeItem(k)));
+      if(idx!==0) menu.appendChild(document.createElement('div')).className='sep';
+      menu.appendChild(wrap);
+    });
+
+    /* ---------- Controls / counters ---------- */
+    const placedStack=[]; let totalPlaced=0;
+    const updateCount = (key) => {
+      const el = document.getElementById('count_'+key);
+      if(el) el.textContent = `(${counts[key]})`;
+      document.getElementById('totalPlaced').textContent = totalPlaced.toString();
+    };
+
+    document.getElementById('btn_undo').addEventListener('click', ()=>{
+      if(!placedStack.length) return;
+      const obj = placedStack.pop(); const type = obj.userData.type;
+      scene.remove(obj); counts[type]--; totalPlaced--; updateCount(type);
+      if(selected===obj) setSelected(null);
+    });
+
+    document.getElementById('btn_submit').addEventListener('click', ()=>{
+      const summary = modelNames.reduce((acc,k)=> (counts[k]? acc.concat([[k,counts[k]]]):acc), []);
+      alert('Submitted!\n' + (summary.length? summary.map(([k,c])=>`${k}: ${c}`).join('\n'):'No items.'));
+    });
+
+    document.getElementById('btn_snap').addEventListener('click', ()=>{
+      renderer.render(scene,camera);
+      const link=document.createElement('a'); link.download='scene.png';
+      link.href=renderer.domElement.toDataURL('image/png'); link.click();
+    });
+
+    /* ---------- Selection & rotation (Y axis: left/right) ---------- */
+    let selected = null;
+    let helper   = null;
+
+    const ROT_SPEED = 0.02; // rad/frame
+    let rotDir = 0;         // -1 = left, 0 = stop, 1 = right
+
+    function setSelected(obj) {
+      if(helper){ scene.remove(helper); helper = null; }
+      selected = obj || null;
+      if(selected){
+        helper = new THREE.BoxHelper(selected, 0x62d0ff);
+        scene.add(helper);
+        document.getElementById('selName').textContent = selected.userData.type || selected.name;
+        // sync slider (use rotation.y)
+        const deg = ((THREE.MathUtils.radToDeg(selected.rotation.y)%360)+360)%360;
+        rotSlider.value = Math.round(deg);
+        document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+      }else{
+        document.getElementById('selName').textContent = '—';
+      }
+    }
+
+    // pick
+    renderer.domElement.addEventListener('click', e=>{
+      const mouse = new THREE.Vector2((e.clientX/innerWidth)*2-1, -(e.clientY/innerHeight)*2+1);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(mouse, camera);
+      const hits = ray.intersectObjects(scene.children, true);
+      let pick = null;
+      for(const h of hits){
+        let node = h.object;
+        while(node && node !== scene){
+          if(node.userData && node.userData.type){ pick = node; break; }
+          node = node.parent;
+        }
+        if(pick) break;
+      }
+      setSelected(pick);
+    });
+
+    // ปุ่มหมุนค้าง (ซ้าย/ขวา)
+    const holdLeft  = document.getElementById('btn_rot_holdL');
+    const holdRight = document.getElementById('btn_rot_holdR');
+    ['mousedown','touchstart'].forEach(ev=>{
+      holdLeft .addEventListener(ev, ()=> rotDir = -1);
+      holdRight.addEventListener(ev, ()=> rotDir =  1);
+    });
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>{
+      holdLeft .addEventListener(ev, ()=> rotDir = 0);
+      holdRight.addEventListener(ev, ()=> rotDir = 0);
+    });
+
+    // คีย์บอร์ด: ArrowLeft / ArrowRight
+    window.addEventListener('keydown', (e)=>{
+      if(!selected) return;
+      if(e.key === 'ArrowLeft')  rotDir = -1;
+      if(e.key === 'ArrowRight') rotDir =  1;
+    });
+    window.addEventListener('keyup', (e)=>{
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight') rotDir = 0;
+    });
+
+    // สไลเดอร์องศา (แกน Y)
+    const rotSlider = document.getElementById('rotSlider');
+    rotSlider.addEventListener('input', ()=>{
+      if(!selected) return;
+      const deg = parseFloat(rotSlider.value);
+      selected.rotation.y = THREE.MathUtils.degToRad(deg);
+      document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+      if(helper) helper.update();
+    });
+
+    /* ---------- Grid controls ---------- */
+    let randomGrid = false;
+    document.getElementById('btn_grid_plus').addEventListener('click', ()=>{
+      boxSize = Math.min(400, boxSize + 10); rebuildGrid();
+    });
+    document.getElementById('btn_grid_minus').addEventListener('click', ()=>{
+      boxSize = Math.max(20, boxSize - 10); rebuildGrid();
+    });
+    document.getElementById('btn_grid_random').addEventListener('click', (ev)=>{
+      randomGrid = !randomGrid;
+      ev.currentTarget.textContent = `🎲 Random Grid: ${randomGrid ? 'ON' : 'OFF'}`;
+    });
+
+    /* ---------- Placement (double click) ---------- */
+    const ray=new THREE.Raycaster(); const mouse=new THREE.Vector2();
+    renderer.domElement.addEventListener('dblclick', e=>{
+      if(!activeKey) return;
+      mouse.x=(e.clientX/innerWidth)*2-1; mouse.y=-(e.clientY/innerHeight)*2+1;
+      ray.setFromCamera(mouse,camera);
+      const hit=ray.intersectObject(ground)[0]; if(!hit) return;
+
+      // ขนาดช่องสำหรับครั้งนี้ (สุ่มหรือคงที่)
+      const cell = randomGrid ? [50,80,100,120,150,200][Math.floor(Math.random()*6)] : boxSize;
+
+      const p=hit.point;
+      const sx=Math.round(p.x/cell)*cell + (cell/2);
+      const sy=Math.round(p.y/cell)*cell + (cell/2);
+      const id=`cell_${sx}_${sy}`; if(scene.getObjectByName(id)) return;
+
+      const model=templates[activeKey].clone();
+      model.scale.multiplyScalar(SCALE[activeKey]??1);
+      const bb=new THREE.Box3().setFromObject(model);
+      model.position.set(sx,sy,-bb.min.z);
+      model.name=id; model.userData.type=activeKey;
+      scene.add(model);
+
+      placedStack.push(model); counts[activeKey]++; totalPlaced++; updateCount(activeKey);
+      setSelected(model);
+    });
+
+    /* ---------- Resize & loop ---------- */
+    const onResize = ()=>{
+      renderer.setSize(innerWidth, innerHeight);
+      camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    };
+    window.addEventListener('resize', onResize); onResize();
+
+    (function animate(){
+      requestAnimationFrame(animate);
+      if(selected && rotDir !== 0){
+        selected.rotation.y += ROT_SPEED * rotDir; // หมุนแกน Y
+        const deg = ((THREE.MathUtils.radToDeg(selected.rotation.y)%360)+360)%360;
+        rotSlider.value = Math.round(deg);
+        document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+        if(helper) helper.update();
+      }
+      renderer.render(scene,camera);
+    })();
+  </script>
+</body>
+</html>

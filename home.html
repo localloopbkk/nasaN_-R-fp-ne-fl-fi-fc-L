@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Space X NASA</title>
+<style>
+  /* ===== Fonts & Global ===== */
+  @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;600;800&display=swap');
+
+  :root{
+    --stretch: 1.25;        /* ยืดความยาวฟอนต์ (แกน X) */
+    --star-count: 1000;     /* จำนวนดาว */
+    --star-scale: 0.35;     /* ลดขนาดดาวครึ่งหนึ่ง */
+  }
+
+  html, body{
+    margin:0; height:100%;
+    background:#000; color:#fff;
+    font-family:'Work Sans', sans-serif;
+    overflow:hidden;
+  }
+
+  .xstretch{ display:inline-block; transform: scaleX(var(--stretch)); transform-origin:center; }
+
+  /* star canvas */
+  #stars{ position:fixed; inset:0; z-index:0; will-change: transform; }
+
+  /* overlay image (PNG) + parallax */
+  .overlay{
+    position:fixed; inset:0;
+    background:url('images/NASA.png') center/125% no-repeat;
+    opacity:.9; pointer-events:none; z-index:1;
+    transition: transform .08s linear; will-change: transform;
+  }
+
+  /* ===== Top nav ===== */
+  .topbar{
+    position:fixed; top:22px; left:0; right:0;
+    display:flex; justify-content:center; gap:56px;
+    z-index:3; font-size:12px; letter-spacing:1.6px;
+    text-transform:uppercase; opacity:.9;
+  }
+  .topbar a{ color:#fff; text-decoration:none; opacity:.85; }
+  .topbar a:hover{ opacity:1; }
+
+  .burger{
+    position:fixed; top:22px; right:28px; width:28px; height:18px;
+    display:flex; flex-direction:column; justify-content:space-between;
+    z-index:4; pointer-events:none;
+  }
+  .burger span{ display:block; height:3px; background:#fff; border-radius:2px; }
+
+  /* ===== Bottom info ===== */
+  .bottombar{
+    position:fixed; left:0; right:0; bottom:36px;
+    display:grid; grid-template-columns:repeat(5,1fr);
+    gap:24px; width:72%; margin:0 auto; z-index:3; opacity:.95;
+  }
+  .metric{ text-align:center; text-transform:uppercase; font-weight:700; font-size:13px; letter-spacing:1.6px; }
+  .metric .xstretch{ letter-spacing:1.6px; }
+
+  /* ===== Center CTA ===== */
+  .cta{
+    position:fixed; left:0; right:0; top:calc(50% + 200px);
+    display:grid; place-items:center; z-index:3; pointer-events:none;
+  }
+  .cta-btn{
+    pointer-events:auto; display:inline-block; padding:14px 34px;
+    border:2px solid #fff; border-radius:999px; color:#fff; text-decoration:none;
+    font-weight:600; letter-spacing:2px; text-transform:uppercase;
+    background:transparent; transition:transform .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease;
+    box-shadow:0 0 0 rgba(255,255,255,0); animation:pulse 2.6s ease-in-out infinite;
+  }
+  .cta-btn .xstretch{ letter-spacing:2px; }
+  .cta-btn:focus{ outline:none; box-shadow:0 0 0 4px rgba(255,255,255,.2); }
+  .cta-btn:hover{ background:#fff; color:#000; transform:scale(1.03); }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 0 rgba(255,255,255,.15);} 50%{ box-shadow:0 0 24px 6px rgba(255,255,255,.15);} }
+
+  @media (max-width: 768px){
+    :root{ --stretch: 1.12; }
+    .bottombar{ width:88%; grid-template-columns:repeat(3,1fr); row-gap:10px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Stars -->
+  <canvas id="stars"></canvas>
+
+  <!-- PNG overlay -->
+  <div class="overlay" id="overlay"></div>
+
+  <!-- Top -->
+  <nav class="topbar">
+    <a href="story.html"><span class="xstretch">STORY</span></a>
+    <a href="select planetes.html"><span class="xstretch">SELECT PLANETS</span></a>
+    <a href="gallery.html"><span class="xstretch">DATA</span></a>
+    <a href="connect.html"><span class="xstretch">CONNECT</span></a>
+  </nav>
+  <div class="burger" aria-hidden="true">
+    <span></span><span></span><span></span>
+  </div>
+
+  <!-- Center CTA button -->
+  <div class="cta">
+    <a class="cta-btn" href="/select planetes.html" aria-label="Design Experiences">
+      <span class="xstretch">Design Experiences</span>
+    </a>
+  </div>
+
+  <!-- Bottom -->
+  <div class="bottombar">
+    <div class="metric"><span class="xstretch">Atmosphere</span><small>-</small></div>
+    <div class="metric"><span class="xstretch">Climate</span><small>-</small></div>
+    <div class="metric"><span class="xstretch">Gravity</span><small>-</small></div>
+    <div class="metric"><span class="xstretch">Moons</span><small>-</small></div>
+    <div class="metric"><span class="xstretch">Redlus</span><small>-</small></div>
+  </div>
+
+<script>
+/* ============================
+   Star field + PNG parallax
+   ============================ */
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+let W, H;
+let stars = [];
+let mouse = { x: null, y: null, active: false };
+
+function resize(){
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  spawnStars(getComputedStyle(document.documentElement).getPropertyValue('--star-count').trim());
+}
+
+function spawnStars(n){
+  stars.length = 0;
+  const count = parseInt(n,10) || 800;
+  const scale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--star-scale')) || 1;
+  for(let i=0;i<count;i++){
+    stars.push({
+      x: Math.random()*W, y: Math.random()*H,
+      r: (Math.random()*1.6 + 0.3) * scale,
+      vx: (Math.random()-0.5)*0.15, vy: (Math.random()-0.5)*0.15,
+      tw: Math.random()*Math.PI*2
+    });
+  }
+}
+
+function draw(){
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for(const s of stars){
+    if(mouse.active){
+      const dx = mouse.x - s.x;
+      const dy = mouse.y - s.y;
+      const dist = Math.hypot(dx,dy) || 1;
+      const pull = Math.max(0, 160 - dist) / 160;
+      s.vx += (dx/dist) * pull * 0.25;
+      s.vy += (dy/dist) * pull * 0.25;
+    }
+
+    s.x += s.vx; s.y += s.vy;
+    s.vx *= 0.985; s.vy *= 0.985;
+
+    if(s.x < -5) s.x = W+5; if(s.x > W+5) s.x = -5;
+    if(s.y < -5) s.y = H+5; if(s.y > H+5) s.y = -5;
+
+    s.tw += 0.02;
+    const a = 0.6 + Math.sin(s.tw)*0.25;
+
+    const grd = ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,s.r*3.2);
+    grd.addColorStop(0, `rgba(255,255,255,${a})`);
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = grd;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r*3.2,0,Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(1,a+0.2)})`;
+    ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill();
+  }
+  ctx.restore();
+
+  requestAnimationFrame(draw);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('mousemove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true;
+  const dx = (e.clientX / W - 0.5) * 2;
+  const dy = (e.clientY / H - 0.5) * 2;
+  overlay.style.transform = `translate(${dx * -12}px, ${dy * -10}px)`;
+});
+window.addEventListener('mouseleave', () => { mouse.active = false; });
+
+resize();
+draw();
+</script>
+</body>
+</html>

@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>MARS</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Work+Sans:wght@300;400;600;800&display=swap');
+
+    :root{
+      --leftW: 210px;
+      --rightW: 195px;
+      --edgeGap: 12px;
+    }
+
+    html,body{
+      margin:0; height:100%;
+      font-family:'Work Sans', sans-serif;
+      overflow:hidden; background:#000;
+    }
+    body{
+      background:
+        linear-gradient(180deg, rgba(0,0,0,.35), rgba(0,0,0,.7)),
+        url('images/nasa-bg.jpg') center/cover no-repeat;
+    }
+
+    #container{width:100vw;height:100vh}
+
+    /* ===== Sidebars ===== */
+    .sidebar{
+      position:fixed; top:var(--edgeGap); bottom:var(--edgeGap);
+      padding:20px; display:flex; flex-direction:column; gap:14px; overflow:auto;
+      z-index:9500; color:#fff;
+      background: rgba(255,255,255,.10);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(6px);
+      border-radius:16px;
+      box-shadow:0 8px 24px rgba(0,0,0,.25);
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.45) transparent;
+    }
+    .sidebar::-webkit-scrollbar{ width:8px; }
+    .sidebar::-webkit-scrollbar-track{ background: transparent; margin:6px; }
+    .sidebar::-webkit-scrollbar-thumb{
+      background: rgba(255,255,255,.35);
+      border-radius: 10px;
+      border: 2px solid transparent;
+      background-clip: padding-box;
+    }
+    .sidebar::-webkit-scrollbar-thumb:hover{ background: rgba(255,255,255,.55); }
+
+    #leftbar{ left:var(--edgeGap); width:var(--leftW); }
+    #rightbar{ right:var(--edgeGap); width:var(--rightW); }
+    #rightbar .panel:first-of-type{ margin-top:100px; }
+
+    .brand{
+      position:fixed; top:16px;
+      right:calc(var(--rightW) + var(--edgeGap) + -170px);
+      z-index:9999; pointer-events:none; width:200px;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,.4));
+    }
+
+    /* ===== HUD / Dashboard (ล่างกลางจอ) ===== */
+    .hud{
+      position:fixed; left:30%; transform:translateX(-30%);
+      bottom: calc(var(--edgeGap) + 6px);
+      top:auto;
+      display:flex; gap:12px; z-index:9600; pointer-events:auto;
+      max-width: min(92vw, 1200px); flex-wrap:wrap; justify-content:center;
+    }
+    .card{
+      min-width:240px; max-width:360px;
+      background:rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.18);
+      color:#fff; padding:12px 14px; border-radius:14px; backdrop-filter:blur(6px);
+      box-shadow:0 8px 20px rgba(0,0,0,.25);
+      font-size:13px;
+    }
+    .card h4{margin:0 0 8px 0; font-size:14px; letter-spacing:.3px}
+    .kvs{display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:center}
+    .bar{height:8px; border-radius:999px; background:rgba(255,255,255,.18); overflow:hidden}
+    .bar > span{display:block; height:100%; width:0; background:#fff; opacity:.85}
+
+    /* ===== Menu & Buttons theme ===== */
+    .group{display:flex;flex-direction:column;gap:6px}
+    .group-title{font-weight:700; letter-spacing:.6px; font-size:13px; color:#ffffff; opacity:.85; margin-top:8px;}
+    .item{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:10px 12px; border-radius:12px; font-size:14px; cursor:pointer;
+      background: rgba(255,255,255,.12); color:#ffffff;
+      border:1px solid rgba(255,255,255,.22);
+      transition:.15s ease; box-shadow:0 1px 0 rgba(0,0,0,.08);
+    }
+    .item:hover{ background: rgba(255,255,255,.18); }
+    .item.active{
+      background:#ffffff !important; color:#666666 !important; border-color:#ffffff !important;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.04), 0 2px 6px rgba(0,0,0,.12);
+    }
+    .item .count{opacity:.9}
+    .item.active .count{color:#777; opacity:1}
+    .sep{height:10px}
+
+    .panel{display:flex;flex-direction:column;gap:10px}
+    .ctrl{
+      padding:10px 12px; border:none; border-radius:12px; color:#fff; font-size:14px; cursor:pointer;
+      background: rgba(255,255,255,.12); text-align:left; box-shadow:0 1px 0 rgba(0,0,0,.08);
+      border:1px solid rgba(255,255,255,.22); transition:.15s ease;
+    }
+    .ctrl:hover{ background: rgba(255,255,255,.18); }
+    .ctrl.secondary, .ctrl.warn{ background: rgba(255,255,255,.12); }
+    .ctrl:active{transform:translateY(1px)}
+    .ctrl.active{
+      background:#ffffff !重要; color:#666666 !重要; border-color:#ffffff !重要;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.04), 0 2px 6px rgba(0,0,0,.12);
+    }
+
+    .status{
+      margin-top:8px; padding:10px 12px; border-radius:12px;
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.18);
+      color:#f5f5f5; font-size:13px; line-height:1.5;
+    }
+
+    canvas{display:block}
+    .pad-left  {padding-left: calc(var(--leftW)  + var(--edgeGap)*2 + 8px);}
+    .pad-right {padding-right:calc(var(--rightW) + var(--edgeGap)*2 + 8px);}
+    input[type="range"]{width:100%}
+    select, input[type="number"]{border-radius:10px; border:1px solid rgba(255,255,255,.25); background:rgba(0,0,0,.2); color:#fff; padding:6px 8px; outline:none}
+    .mono{font-variant-numeric:tabular-nums;}
+
+    /* ===== Bottom Camera Angle HUD ===== */
+    .bottom-hud{
+      position:fixed; left:50%; transform:translateX(-50%);
+      bottom: var(--edgeGap); z-index:9700; pointer-events:none;
+    }
+    .cam-pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 12px; border-radius:999px;
+      background: rgba(255,255,255,.10);
+      border:1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(6px);
+      color:#fff; font-weight:700;
+      box-shadow:0 8px 24px rgba(0,0,0,.25);
+    }
+  </style>
+</head>
+<body>
+  <img class="brand" id="mainLogo" src="images/mars.png" alt="LocalLoop BKK">
+
+  <!-- HUD / DASHBOARD -->
+  <div class="hud" id="hud">
+    <!-- GEO -->
+    <div class="card" id="cardGeo">
+      <h4>🧭 Coordinates</h4>
+      <div class="kvs">
+        <div>Body</div>
+        <div>
+          <select id="bodySelect">
+            <option value="Mars">Mars</option>
+            <option value="Earth">Earth</option>
+            <option value="Moon">Moon</option>
+            <option value="Europa">Europa</option>
+            <option value="Titan">Titan</option>
+          </select>
+        </div>
+
+        <div>Lat</div><div class="mono"><span id="latText">0.0000°</span></div>
+        <div>Lon</div><div class="mono"><span id="lonText">0.0000°</span></div>
+        <div>Cursor (x,y)</div><div class="mono"><span id="xyText">0, 0</span></div>
+      </div>
+    </div>
+
+    <!-- VITALS -->
+    <div class="card" id="cardVitals">
+      <h4>🫁 Crew Vitals (sim)</h4>
+      <div class="kvs">
+        <div>EEG</div>
+        <div>
+          <div class="bar"><span id="barEEG"></span></div>
+          <small class="mono" id="eegText">α 12Hz • 45µV</small>
+        </div>
+        <div>O₂ (%)</div>
+        <div>
+          <div class="bar"><span id="barO2"></span></div>
+          <small class="mono" id="o2Text">21.0%</small>
+        </div>
+        <div>Heart (bpm)</div>
+        <div>
+          <div class="bar"><span id="barHR"></span></div>
+          <small class="mono" id="hrText">72 bpm</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOURCES -->
+    <div class="card" id="cardRes">
+      <h4>🏠 Habitat Resources</h4>
+      <div class="kvs">
+        <div>Bedrooms</div> <div class="mono"><span id="bedCount">0</span></div>
+        <div>Occupancy/room</div>
+        <div><input id="occInput" type="number" min="1" max="6" step="1" value="2" style="width:80px"/></div>
+        <div>Population</div> <div class="mono"><span id="popText">0</span> persons</div>
+
+        <div>Electricity</div> <div class="mono"><span id="powerText">0</span> kWh/day</div>
+        <div>Oxygen</div>     <div class="mono"><span id="oxygenText">0</span> kg/day</div>
+        <div>Air (N₂ mix)</div><div class="mono"><span id="airText">0</span> m³/day</div>
+        <div>Water</div>      <div class="mono"><span id="waterText">0</span> kg/day</div>
+        <div>Food</div>       <div class="mono"><span id="foodText">0</span> kg/day</div>
+      </div>
+      <small style="opacity:.8;display:block;margin-top:6px">
+        * อัตราพื้นฐาน (แก้ได้ในโค้ด): O₂ 0.84 kg/คน/วัน • น้ำ 5 kg • อากาศ 18 m³ • อาหาร 0.62 kg • ไฟฟ้า 30 kWh
+      </small>
+    </div>
+  </div>
+
+  <!-- LEFT SIDEBAR -->
+  <aside id="leftbar" class="sidebar">
+    <div class="group" id="menu"></div>
+  </aside>
+
+  <!-- RIGHT SIDEBAR -->
+  <aside id="rightbar" class="sidebar">
+    <div class="panel">
+      <button class="ctrl warn"      id="btn_snap">📷 Snapshot</button>
+      <button class="ctrl"           id="btn_submit">✔ Submit</button>
+      <button class="ctrl secondary" id="btn_undo">⟲ Undo</button>
+    </div>
+
+    <div class="panel" style="margin-top:8px">
+      <button class="ctrl" id="btn_rot_holdL">⟲ Rotate Left (hold)</button>
+      <button class="ctrl" id="btn_rot_holdR">⟳ Rotate Right (hold)</button>
+      <input id="rotSlider" type="range" min="0" max="360" value="0" step="1" />
+      <div class="status" style="margin-top:6px">
+        <label style="display:block;margin-bottom:6px">
+          Axis:
+          <select id="rotAxis">
+            <option value="z">Yaw (Z)</option>
+            <option value="y">Pitch (Y)</option>
+            <option value="x">Roll (X)</option>
+          </select>
+        </label>
+        <b>Angle (<span id="axisLabel">Z</span>):</b> <span id="rotDeg">0°</span><br/>
+        You can also hold ← / → to rotate.
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:8px">
+      <button class="ctrl"           id="btn_grid_minus">➖ Grid −</button>
+      <button class="ctrl"           id="btn_grid_plus">➕ Grid +</button>
+      <button class="ctrl secondary" id="btn_grid_random">🎲 Random Grid: OFF</button>
+    </div>
+
+    <div class="status" id="statusBox">
+      <div><b>Selected:</b> <span id="selName">—</span></div>
+      <div><b>Total placed:</b> <span id="totalPlaced">0</span></div>
+      <div><b>Grid cell:</b> <span id="gridSizeLabel">350</span></div>
+      <div><b>Grid divisions:</b> <span id="gridDivLabel">20</span></div>
+      <div style="margin-top:6px;opacity:.85">
+        Double-click to place • Single-click to select • ←/→ rotates • Slider sets degrees
+      </div>
+    </div>
+  </aside>
+
+  <div id="container" class="pad-left pad-right"></div>
+
+  <!-- Bottom Camera Angle HUD -->
+  <div class="bottom-hud" id="bottomHud">
+    <div class="cam-pill">🎥 Camera yaw&nbsp;<span id="camYaw" class="mono">0°</span></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.119.1/build/three.module.js';
+    import { OrbitControls } from 'https://unpkg.com/three@0.119.1/examples/jsm/controls/OrbitControls.js';
+    import { GLTFLoader } from 'https://unpkg.com/three@0.119.1/examples/jsm/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'https://unpkg.com/three@0.119.1/examples/jsm/loaders/DRACOLoader.js';
+
+    /* ---------- THREE: scene ---------- */
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, innerWidth/innerHeight, 1, 20000);
+    camera.position.set(1000,1000,1000); camera.up.set(0,0,1);
+
+    const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+    renderer.setSize(innerWidth,innerHeight);
+    renderer.setPixelRatio(devicePixelRatio);
+    renderer.setClearColor(0x000000, 0);
+    document.getElementById('container').appendChild(renderer.domElement);
+
+    // === mouse -> NDC (กัน offset จาก UI) ===
+    function getMouseNDC(e){
+      const r = renderer.domElement.getBoundingClientRect();
+      return new THREE.Vector2(
+        ((e.clientX - r.left) / r.width) * 2 - 1,
+        -((e.clientY - r.top)  / r.height) * 2 + 1
+      );
+    }
+
+    // === Capture & send to gallery ===
+    let galleryWin = null;
+    const GKEY = { snapshot:'ll_snapshots', submit:'ll_submits' };
+
+    function capturePNG(){
+      renderer.render(scene, camera);
+      return renderer.domElement.toDataURL('image/png');
+    }
+    function saveLocal(type, dataUrl, meta={}){
+      const k   = GKEY[type];
+      if(!k) return;
+      const arr = JSON.parse(localStorage.getItem(k) || '[]');
+      arr.unshift({ dataUrl, meta, ts: Date.now() });
+      localStorage.setItem(k, JSON.stringify(arr));
+    }
+    function sendToGallery(type, dataUrl, meta={}){
+      try{
+        if(!galleryWin || galleryWin.closed){
+          galleryWin = window.open('gallery.html', 'll_gallery');
+        }
+        const targetOrigin = (location.origin && location.origin !== 'null') ? location.origin : '*';
+        galleryWin.postMessage({ type, dataUrl, meta }, targetOrigin);
+      }catch(e){}
+      saveLocal(type, dataUrl, meta);
+    }
+
+    /* ===== Starfield ===== */
+    const stars = (() => {
+      const g = new THREE.BufferGeometry();
+      const COUNT = 4000, spread = 8000;
+      const p = new Float32Array(COUNT*3);
+      for(let i=0;i<COUNT;i++){
+        p[i*3  ]=(Math.random()*2-1)*spread;
+        p[i*3+1]=(Math.random()*2-1)*spread;
+        p[i*3+2]=(Math.random()*2-1)*spread;
+      }
+      g.setAttribute('position', new THREE.BufferAttribute(p,3));
+      const m = new THREE.PointsMaterial({size:2, sizeAttenuation:true, color:0xffffff, transparent:true, opacity:.9});
+      const pts = new THREE.Points(g,m); pts.renderOrder=-999; scene.add(pts);
+      const mouse={x:0,y:0};
+      window.addEventListener('mousemove', e=>{ mouse.x=e.clientX/innerWidth-.5; mouse.y=e.clientY/innerHeight-.5; });
+      return { update(){ pts.rotation.z+=0.0005; pts.position.x=mouse.x*80; pts.position.y=-mouse.y*80; } };
+    })();
+
+    /* ===== Grid & ground ===== */
+    let gridSize = 20;                 // จำนวนช่อง (division)
+    let boxSize  = 350;                // ขนาด cell ยึด 350 เป็นฐาน
+    const CELL_MIN = 350;
+
+    let grid = new THREE.GridHelper(gridSize*boxSize, gridSize, 0x333333, 0x333333);
+    grid.rotation.x = Math.PI/2; scene.add(grid);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneBufferGeometry(gridSize*boxSize, gridSize*boxSize),
+      new THREE.MeshBasicMaterial({transparent:true, opacity:0, depthWrite:false})
+    ); scene.add(ground);
+
+    function refreshGridLabels(){
+      document.getElementById('gridSizeLabel').textContent = boxSize.toString();
+      document.getElementById('gridDivLabel').textContent  = gridSize.toString();
+    }
+
+    function rebuildGrid(){
+      boxSize = Math.max(boxSize, CELL_MIN);               // คง cell ≥ 350
+      scene.remove(grid); ground.geometry.dispose();
+      grid = new THREE.GridHelper(gridSize*boxSize, gridSize, 0x333333, 0x333333);
+      grid.rotation.x = Math.PI/2; scene.add(grid);
+      ground.geometry = new THREE.PlaneBufferGeometry(gridSize*boxSize, gridSize*boxSize);
+      refreshGridLabels();
+    }
+    refreshGridLabels();
+
+    scene.add(new THREE.HemisphereLight(0xffffff,0x888888,1));
+    const controls = new OrbitControls(camera, renderer.domElement);
+
+    /* ---------- SITE model (MARS) ---------- */
+    const dracoSite = new DRACOLoader();
+    dracoSite.setDecoderPath('https://unpkg.com/three@0.119.1/examples/js/libs/draco/gltf/');
+    const siteLoader = new GLTFLoader(); siteLoader.setDRACOLoader(dracoSite);
+    siteLoader.load('MODEL/mars.glb', gltf=>{
+      const model=gltf.scene; scene.add(model); model.rotation.x=Math.PI/2;
+      const box=new THREE.Box3().setFromObject(model), size=new THREE.Vector3(), center=new THREE.Vector3();
+      box.getSize(size); box.getCenter(center);
+      const gridWidth=gridSize*boxSize; const scale=gridWidth/Math.max(size.x,size.y);
+      model.scale.setScalar(scale); model.scale.multiplyScalar(2);
+      model.position.set(-center.x*model.scale.x*scale/scale, -center.y*model.scale.y*scale/scale, 0);
+      const newBox=new THREE.Box3().setFromObject(model);
+      model.position.z -= newBox.min.z + 500 + 11500;
+      model.traverse(n=>{ if(n.isMesh){ n.castShadow=n.receiveShadow=true; }});
+    });
+
+    /* ---------- Groups & models ---------- */
+    const GROUPS = {
+      'RESIDENTIAL': ['Bedroom','Restroom'],
+      'PUBLIC SPACE': ['Playground','Seat','Multipurpose','Fountain','Pond','Path_Wood','Path_concrete',
+                       'Working_room','Dining_room','Restroom_Public','Meeting_room'],
+      'PLANTS': ['Tree01','Tree02','Shrub','Flower','Flower_Rose'],
+      'MANAGEMENT': ['Lighting','Fence','Garbage_room','Electric_room','Pump_room','Gravity_room']
+    };
+
+    const SCALE = {
+      Tree01:100, Tree02:100, Shrub:50, Flower:20, Flower_Rose:50,
+      Fountain:100, Pond:100, Path_Wood:500, Path_concrete:100,
+      Playground:2, Seat:50, Multipurpose:100, Lighting:100, Fence:100,
+      Bedroom:100, Restroom:100,
+      Working_room:100, Dining_room:100, Restroom_Public:100, Meeting_room:100,
+      Garbage_room:100, Electric_room:100, Pump_room:100, Gravity_room:100
+    };
+
+    const loader=new GLTFLoader();
+    const templates={}, counts={}, buttons={}, modelNames=[...new Set(Object.values(GROUPS).flat())];
+    modelNames.forEach(n=>counts[n]=0);
+
+    // origin bottom-center
+    const load = (name, file) => loader.load(file, g=>{
+      const obj = g.scene;
+      obj.rotation.x = Math.PI/2;
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      const min = box.min.clone();
+
+      const wrap = new THREE.Group();
+      wrap.add(obj);
+      obj.position.set(-center.x, -center.y, -min.z);
+
+      wrap.traverse(n=>{ if(n.isMesh){ n.castShadow=n.receiveShadow=true; }});
+      templates[name] = wrap;
+    });
+
+    ['Tree01','Tree02','Shrub','Flower','Flower_Rose','Fountain','Pond','Path_Wood','Path_concrete',
+     'Playground','Seat','Multipurpose','Lighting','Fence'
+    ].forEach(n=>load(n, `MODEL/${n}.glb`));
+    load('Bedroom','MODEL/bedroom.glb');
+    load('Restroom','MODEL/restroom.glb');
+    load('Working_room','MODEL/working_room.glb');
+    load('Dining_room','MODEL/dining_room.glb');
+    load('Restroom_Public','MODEL/restroom_public.glb');
+    load('Meeting_room','MODEL/meeting_room.glb');
+    load('Garbage_room','MODEL/garbage_room.glb');
+    load('Electric_room','MODEL/electric_room.glb');
+    load('Pump_room','MODEL/pump_room.glb');
+    load('Gravity_room','MODEL/gravity_room.glb');
+
+    /* ---------- Left menu ---------- */
+    const menu = document.getElementById('menu');
+    let activeKey = null;
+
+    const makeItem = (key) => {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `<span>${key.replaceAll('_',' ')}</span><span class="count" id="count_${key}">(0)</span>`;
+      el.addEventListener('click', ()=>{
+        if(!templates[key]){ alert(key+' not loaded yet'); return; }
+        activeKey = key;
+        document.getElementById('selName').textContent = key;
+        Object.values(buttons).forEach(b=>b.classList.remove('active'));
+        el.classList.add('active');
+      });
+      buttons[key]=el; return el;
+    };
+
+    Object.entries(GROUPS).forEach(([title, items], idx)=>{
+      const wrap = document.createElement('div'); wrap.className='group';
+      const h = document.createElement('div'); h.className='group-title'; h.textContent=title;
+      wrap.appendChild(h); items.forEach(k=>wrap.appendChild(makeItem(k)));
+      if(idx!==0) menu.appendChild(document.createElement('div')).className='sep';
+      menu.appendChild(wrap);
+    });
+
+    /* ---------- Controls / counters ---------- */
+    const placedStack=[]; let totalPlaced=0;
+    const updateCount = (key) => {
+      const el = document.getElementById('count_'+key);
+      if(el) el.textContent = `(${counts[key]})`;
+      document.getElementById('totalPlaced').textContent = totalPlaced.toString();
+      updateResourcesHUD();
+    };
+
+    document.getElementById('btn_undo').addEventListener('click', ()=>{
+      if(!placedStack.length) return;
+      const obj = placedStack.pop(); const type = obj.userData.type;
+      scene.remove(obj); counts[type]--; totalPlaced--; updateCount(type);
+      if(selected===obj) setSelected(null);
+    });
+
+    // === Snapshot (ส่งเข้าแกลเลอรี + ดาวน์โหลด) ===
+    document.getElementById('btn_snap').addEventListener('click', ()=>{
+      const url  = capturePNG();
+
+      const link = document.createElement('a'); // ดาวน์โหลดไว้เหมือนเดิม
+      link.download = 'scene.png';
+      link.href = url;
+      link.click();
+
+      const meta = { body: currentBody, camYaw: Math.round(getCameraYawDeg()) };
+      sendToGallery('snapshot', url, meta);
+    });
+
+    // === Submit (สรุป + ส่งภาพเข้าแกลเลอรี) ===
+    document.getElementById('btn_submit').addEventListener('click', ()=>{
+      const summaryArr  = modelNames.reduce((acc,k)=>
+        (counts[k] ? acc.concat([[k, counts[k]]]) : acc), []);
+      const summaryText = summaryArr.length
+        ? summaryArr.map(([k,c]) => `${k}: ${c}`).join('\n')
+        : 'No items.';
+
+      alert('Submitted!\n' + summaryText);
+
+      const url  = capturePNG();
+      const meta = { body: currentBody, camYaw: Math.round(getCameraYawDeg()), summary: summaryText };
+      sendToGallery('submit', url, meta);
+    });
+
+    /* ---------- Selection & rotation (แกนเลือกได้) ---------- */
+    let selected = null, helper = null;
+    const ROT_SPEED = 0.02; let rotDir = 0;
+
+    let ROT_AXIS = 'z';
+    const rotAxisSel = document.getElementById('rotAxis');
+    const axisLabel = document.getElementById('axisLabel');
+    function normDeg(d){ return ((d%360)+360)%360; }
+
+    rotAxisSel.addEventListener('change', e=>{
+      ROT_AXIS = e.target.value;
+      axisLabel.textContent = ROT_AXIS.toUpperCase();
+      if(selected){
+        const deg = normDeg(THREE.MathUtils.radToDeg(selected.rotation[ROT_AXIS]));
+        rotSlider.value = Math.round(deg);
+        document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+        if(helper) helper.update();
+      }
+    });
+
+    function setSelected(obj) {
+      if(helper){ scene.remove(helper); helper = null; }
+      selected = obj || null;
+      if(selected){
+        helper = new THREE.BoxHelper(selected, 0x62d0ff);
+        scene.add(helper);
+        const deg = normDeg(THREE.MathUtils.radToDeg(selected.rotation[ROT_AXIS]));
+        rotSlider.value = Math.round(deg);
+        document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+      }else{
+        document.getElementById('selName').textContent = '—';
+      }
+    }
+
+    renderer.domElement.addEventListener('click', e=>{
+      const m = getMouseNDC(e);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(m, camera);
+      const hits = ray.intersectObjects(scene.children, true);
+      let pick = null;
+      for(const h of hits){
+        let node = h.object;
+        while(node && node !== scene){
+          if(node.userData && node.userData.type){ pick = node; break; }
+          node = node.parent;
+        }
+        if(pick) break;
+      }
+      setSelected(pick);
+    });
+
+    const holdLeft  = document.getElementById('btn_rot_holdL');
+    const holdRight = document.getElementById('btn_rot_holdR');
+    ['mousedown','touchstart'].forEach(ev=>{
+      holdLeft .addEventListener(ev, ()=> { rotDir = -1; holdLeft.classList.add('active'); });
+      holdRight.addEventListener(ev, ()=> { rotDir =  1; holdRight.classList.add('active'); });
+    });
+    ['mouseup','mouseleave','touchend','touchcancel'].forEach(ev=>{
+      holdLeft .addEventListener(ev, ()=> { rotDir = 0; holdLeft.classList.remove('active'); });
+      holdRight.addEventListener(ev, ()=> { rotDir = 0; holdRight.classList.remove('active'); });
+    });
+    window.addEventListener('keydown', (e)=>{
+      if(!selected) return;
+      if(e.key === 'ArrowLeft')  { rotDir = -1; holdLeft.classList.add('active'); }
+      if(e.key === 'ArrowRight') { rotDir =  1; holdRight.classList.add('active'); }
+    });
+    window.addEventListener('keyup', (e)=>{
+      if(e.key === 'ArrowLeft' || e.key === 'ArrowRight'){
+        rotDir = 0; holdLeft.classList.remove('active'); holdRight.classList.remove('active');
+      }
+    });
+
+    const rotSlider = document.getElementById('rotSlider');
+    rotSlider.addEventListener('input', ()=>{
+      if(!selected) return;
+      const deg = parseFloat(rotSlider.value);
+      selected.rotation[ROT_AXIS] = THREE.MathUtils.degToRad(deg);
+      document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+      if(helper) helper.update();
+    });
+
+    /* ---------- Grid controls (ปรับ gridSize แทน boxSize) ---------- */
+    let randomGrid = false;
+    document.getElementById('btn_grid_plus').addEventListener('click', ()=>{
+      gridSize = Math.min(80, gridSize + 2);   // เพิ่มจำนวนช่อง
+      rebuildGrid();
+    });
+    document.getElementById('btn_grid_minus').addEventListener('click', ()=>{
+      gridSize = Math.max(6, gridSize - 2);    // ลดจำนวนช่อง
+      rebuildGrid();
+    });
+    document.getElementById('btn_grid_random').addEventListener('click', (ev)=>{
+      randomGrid = !randomGrid; ev.currentTarget.textContent = `🎲 Random Grid: ${randomGrid ? 'ON' : 'OFF'}`;
+    });
+
+    document.querySelectorAll('.ctrl').forEach(btn=>{
+      if(btn.id==='btn_rot_holdL' || btn.id==='btn_rot_holdR') return;
+      btn.addEventListener('click', ()=>{ btn.classList.add('active'); setTimeout(()=>btn.classList.remove('active'), 160); });
+    });
+
+    /* ---------- Placement (double click) ---------- */
+    const ray=new THREE.Raycaster();
+    renderer.domElement.addEventListener('dblclick', e=>{
+      if(!activeKey) return;
+      const m = getMouseNDC(e);
+      ray.setFromCamera(m,camera);
+      const hit=ray.intersectObject(ground)[0]; if(!hit) return;
+
+      const cell = randomGrid ? [50,80,100,120,150,200][Math.floor(Math.random()*6)] : boxSize;
+      const p=hit.point;
+      const sx = Math.round(p.x / cell) * cell;   // snap to grid line
+      const sy = Math.round(p.y / cell) * cell;
+
+      const id=`cell_${sx}_${sy}`; if(scene.getObjectByName(id)) return;
+
+      const model=templates[activeKey].clone(true);
+      model.scale.multiplyScalar(SCALE[activeKey]??1);
+      model.position.set(sx,sy,0);
+      model.name=id; model.userData.type=activeKey; scene.add(model);
+
+      placedStack.push(model); counts[activeKey]++; totalPlaced++; updateCount(activeKey);
+      setSelected(model);
+    });
+
+    /* ---------- GEO: lat/lon ---------- */
+    const BODY_RADIUS_M = {
+      Earth: 6371000, Mars: 3389500, Moon: 1737400, Europa: 1561000, Titan: 2575000
+    };
+    let currentBody = 'Mars';
+
+    const latText = document.getElementById('latText');
+    const lonText = document.getElementById('lonText');
+    const xyText  = document.getElementById('xyText');
+    document.getElementById('bodySelect').addEventListener('change', e=>{
+      currentBody = e.target.value;
+      updateCursorLatLon(lastCursorX, lastCursorY);
+    });
+
+    let lastCursorX = 0, lastCursorY = 0;
+    renderer.domElement.addEventListener('mousemove', e=>{
+      const m = getMouseNDC(e);
+      const r = new THREE.Raycaster(); r.setFromCamera(m, camera);
+      const hit = r.intersectObject(ground)[0]; if(!hit) return;
+      lastCursorX = hit.point.x; lastCursorY = hit.point.y;
+      updateCursorLatLon(lastCursorX, lastCursorY);
+    });
+
+    function updateCursorLatLon(x, y){
+      xyText.textContent = `${x.toFixed(1)}, ${y.toFixed(1)}`;
+      const R = BODY_RADIUS_M[currentBody] || BODY_RADIUS_M.Mars;
+      const metersPerDeg = 2*Math.PI*R/360;
+      const lat = y / metersPerDeg;
+      const lon = x / metersPerDeg;
+      latText.textContent = `${lat.toFixed(4)}°`;
+      lonText.textContent = `${lon.toFixed(4)}°`;
+    }
+
+    /* ---------- VITALS (simulated) ---------- */
+    const bar = (el, pct)=>{ el.style.width = Math.max(0,Math.min(100,pct))+'%'; };
+    const barEEG = document.getElementById('barEEG');
+    const barO2  = document.getElementById('barO2');
+    const barHR  = document.getElementById('barHR');
+    const eegText= document.getElementById('eegText');
+    const o2Text = document.getElementById('o2Text');
+    const hrText = document.getElementById('hrText');
+
+    setInterval(()=>{
+      const eegHz = 8 + Math.random()*22;
+      const eegUv = 20 + Math.random()*60;
+      const o2 = 20.2 + Math.random()*1.2;
+      const hr = 60 + Math.random()*40;
+      bar(barEEG, (eegUv/80)*100);
+      bar(barO2,  (o2-19)*100/3);
+      bar(barHR,  (hr-50)*100/70);
+      eegText.textContent = `${eegHz.toFixed(1)}Hz • ${eegUv.toFixed(0)}µV`;
+      o2Text.textContent  = `${o2.toFixed(1)}%`;
+      hrText.textContent  = `${hr.toFixed(0)} bpm`;
+    }, 700);
+
+    /* ---------- RESOURCES ---------- */
+    const OCC_INPUT = document.getElementById('occInput');
+    OCC_INPUT.addEventListener('change', updateResourcesHUD);
+
+    const NASA_BASELINE = {
+      electricity_kwh_per_person_day: 30,
+      oxygen_kg_per_person_day: 0.84,
+      air_m3_per_person_day: 18,
+      water_kg_per_person_day: 5,
+      food_kg_per_person_day: 0.62
+    };
+
+    const bedCountEl = document.getElementById('bedCount');
+    const popTextEl  = document.getElementById('popText');
+    const powerEl    = document.getElementById('powerText');
+    const oxygenEl   = document.getElementById('oxygenText');
+    const airEl      = document.getElementById('airText');
+    const waterEl    = document.getElementById('waterText');
+    const foodEl     = document.getElementById('foodText');
+
+    function updateResourcesHUD(){
+      const bed = counts['Bedroom']||0;
+      const occ = Math.max(1, Math.floor(OCC_INPUT.value||2));
+      const pop = bed * occ;
+
+      bedCountEl.textContent = bed;
+      popTextEl.textContent  = pop.toString();
+
+      const p = NASA_BASELINE;
+      powerEl.textContent  = (pop * p.electricity_kwh_per_person_day).toFixed(1);
+      oxygenEl.textContent = (pop * p.oxygen_kg_per_person_day).toFixed(2);
+      airEl.textContent    = (pop * p.air_m3_per_person_day).toFixed(1);
+      waterEl.textContent  = (pop * p.water_kg_per_person_day).toFixed(1);
+      foodEl.textContent   = (pop * p.food_kg_per_person_day).toFixed(2);
+    }
+
+    /* ---------- Camera yaw helper & loop ---------- */
+    const camYawEl = document.getElementById('camYaw');
+    function getCameraYawDeg(){
+      const dx = camera.position.x - controls.target.x;
+      const dy = camera.position.y - controls.target.y;
+      return (THREE.MathUtils.radToDeg(Math.atan2(dy, dx)) + 360) % 360;
+    }
+
+    function onResize(){
+      renderer.setSize(innerWidth, innerHeight);
+      camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', onResize); onResize();
+
+    (function animate(){
+      requestAnimationFrame(animate);
+      stars.update();
+
+      if(selected && rotDir !== 0){
+        selected.rotation[ROT_AXIS] += ROT_SPEED * rotDir;
+        const deg = normDeg(THREE.MathUtils.radToDeg(selected.rotation[ROT_AXIS]));
+        rotSlider.value = Math.round(deg);
+        document.getElementById('rotDeg').textContent = `${Math.round(deg)}°`;
+        if(helper) helper.update();
+      }
+
+      camYawEl.textContent = `${Math.round(getCameraYawDeg())}°`;
+      renderer.render(scene,camera);
+    })();
+  </script>
+</body>
+</html>

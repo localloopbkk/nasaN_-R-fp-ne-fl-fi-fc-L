@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<title>Friction Optimization Diagram</title>
+<style>
+  body{margin:0;background:#0b0f14;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;color:#e9f0f7}
+  .wrap{padding:24px}
+  .title{font-weight:800;letter-spacing:.3px;margin-bottom:10px}
+  svg{width:100%;height:auto;background:#0f141b;border:1px solid #1f2a36;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+  .box{fill:#131b25;stroke:#2a3a4d;stroke-width:1}
+  .hdr{font-weight:700;fill:#9bc1ff}
+  .eq{fill:#dbe7ff}
+  .small{fill:#a9b8c6;font-size:12px}
+  .arrow{stroke:#6fa8ff;stroke-width:2;marker-end:url(#arr)}
+  .obj{fill:#14202c;stroke:#2e4763}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="title">Friction-Focused Multi-Objective Optimization (Darcy–Weisbach + Colebrook–White)</div>
+  <svg viewBox="0 0 1200 680" role="img" aria-label="Diagram for reducing friction losses in ducts using multi-objective optimization">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#6fa8ff"/>
+      </marker>
+    </defs>
+
+    <!-- INPUTS -->
+    <rect x="30" y="70" width="300" height="220" rx="12" class="box"/>
+    <text x="50" y="95" class="hdr">Inputs</text>
+    <text x="50" y="125" class="eq">• Q = Required flow rate (m³/s)</text>
+    <text x="50" y="150" class="eq">• ρ, μ = Air density & dynamic viscosity</text>
+    <text x="50" y="175" class="eq">• ε = Roughness of duct (m)</text>
+    <text x="50" y="200" class="eq">• L = Duct length (m), N₍bends₎</text>
+    <text x="50" y="225" class="eq">• Constraints: volume, mass, layout</text>
+    <text x="50" y="250" class="small">Design vars: D (diameter), path, bend radii, material</text>
+
+    <!-- EQUATIONS -->
+    <rect x="360" y="40" width="480" height="300" rx="12" class="box"/>
+    <text x="380" y="65" class="hdr">Governing Equations</text>
+    <text x="380" y="100" class="eq">1) V = 4Q / (π D²)</text>
+    <text x="380" y="130" class="eq">2) Re = ρ V D / μ</text>
+    <text x="380" y="160" class="eq">3) Darcy–Weisbach: ΔP<sub>f</sub> = f · (L/D) · (ρ V² / 2)</text>
+    <text x="380" y="190" class="eq">4) Minor losses: ΔP<sub>m</sub> = Σ K<sub>i</sub> · (ρ V² / 2)</text>
+    <text x="380" y="220" class="eq">5) f(Re, ε/D): Colebrook–White</text>
+    <text x="400" y="245" class="small">1/√f = −2 log₁₀[(ε/D)/3.7 + 2.51/(Re √f)]</text>
+    <text x="380" y="275" class="eq">Total drop: ΔP = ΔP<sub>f</sub> + ΔP<sub>m</sub></text>
+
+    <!-- OBJECTIVES -->
+    <rect x="870" y="40" width="300" height="210" rx="12" class="obj"/>
+    <text x="890" y="65" class="hdr">Objectives</text>
+    <text x="890" y="100" class="eq">Obj-1: Minimize ΔP (friction losses)</text>
+    <text x="890" y="130" class="eq">Obj-2: Minimize M (duct mass)</text>
+    <text x="890" y="160" class="eq">Subject to: Layout, volume, noise,</text>
+    <text x="890" y="185" class="eq">manufacturability, pressure limits</text>
+
+    <!-- SOLVER -->
+    <rect x="510" y="360" width="260" height="110" rx="12" class="box"/>
+    <text x="530" y="385" class="hdr">Solver</text>
+    <text x="530" y="415" class="eq">Multi-objective GA (e.g., Wallacei)</text>
+    <text x="530" y="440" class="small">Vars: D, path topology, bend radii, ε (material)</text>
+
+    <!-- OUTPUTS -->
+    <rect x="840" y="340" width="330" height="170" rx="12" class="box"/>
+    <text x="860" y="365" class="hdr">Outputs</text>
+    <text x="860" y="395" class="eq">• Pareto set: ⟨ΔP, M⟩</text>
+    <text x="860" y="420" class="eq">• Optimal path & diameter schedule</text>
+    <text x="860" y="445" class="eq">• Predicted fan power: P ≈ Q·ΔP / η</text>
+
+    <!-- ARROWS -->
+    <line x1="330" y1="180" x2="360" y2="180" class="arrow"/>
+    <line x1="840" y1="145" x2="870" y2="145" class="arrow"/>
+    <line x1="600" y1="340" x2="600" y2="305" class="arrow"/>
+    <line x1="770" y1="415" x2="840" y2="415" class="arrow"/>
+    <line x1="660" y1="415" x2="840" y2="200" class="arrow"/>
+
+    <!-- NOTES -->
+    <text x="30" y="330" class="small">
+      Note: ลด ΔP → ลดพลังงานพัดลม/ปั๊ม, ลดเสียง, ยืดอายุอุปกรณ์ และลดความร้อนส่วนเกินใน habitat.
+    </text>
+  </svg>
+
+  <p class="small">
+    ใช้ไดอะแกรมนี้เป็น “หน้าเทคนิค” ในพอร์ต/สไลด์ของ NASA ได้เลย
+    (ถ้าต้องการเวอร์ชันภาษาอังกฤษหรือสไตล์ SOM พร้อมโลจิกการเลือก Pareto point บอกได้นะ)
+  </p>
+</div>
+</body>
+</html>
